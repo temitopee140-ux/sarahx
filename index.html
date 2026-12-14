@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sarah X</title>
+<style>
+:root{--ink:#14301f;--leaf:#2f7d4f;--deep:#123d2b;--mist:#eaf3ec;--page:#f5f8f4;--line:#d7e3d9;--muted:#5d7064;--warn:#a5521a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{background:linear-gradient(135deg,var(--deep),#2a6e4a);color:#fff;padding:18px 16px;display:flex;gap:12px;align-items:center}
+header .logo{width:46px;height:46px;border-radius:12px;background:rgba(255,255,255,.15);display:grid;place-items:center;font-size:26px}
+header h1{margin:0;font-size:1.3rem}
+header p{margin:0;font-size:.85rem;opacity:.85}
+nav{display:flex;gap:8px;padding:14px 16px;overflow-x:auto}
+nav button{border:1px solid var(--line);background:#fff;color:var(--ink);padding:10px 18px;border-radius:999px;font:inherit;font-weight:600;white-space:nowrap}
+nav button[aria-selected=true]{background:var(--deep);color:#fff;border-color:var(--deep)}
+main{padding:0 16px 40px;max-width:720px;margin:auto}
+section{display:none;background:#fff;border:1px solid var(--line);border-radius:20px;padding:18px}
+section.on{display:block}
+h2{margin:0 0 4px;font-size:1.35rem}
+.sub{color:var(--muted);margin:0 0 14px;font-size:.95rem}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+select,input[type=text]{font:inherit;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:#fff;color:var(--ink)}
+input[type=text]{flex:1;min-width:0}
+button.act{font:inherit;font-weight:600;border:0;border-radius:14px;padding:12px 18px;background:var(--deep);color:#fff}
+#toast{position:fixed;left:12px;right:12px;bottom:16px;z-index:80;background:#3a2a12;color:#fff;border-radius:14px;padding:12px 14px;font-size:.92rem;display:none}
+label.soft{display:inline-block;border-radius:14px;padding:10px 14px;background:var(--mist);color:var(--ink);font-weight:600}
+button.soft{font:inherit;font-weight:600;border:0;border-radius:14px;padding:10px 14px;background:var(--mist);color:var(--ink)}
+button:disabled{opacity:.5}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #7bc99a;outline-offset:2px}
+#log{height:46vh;min-height:260px;overflow-y:auto;border:1px solid var(--line);border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:10px;margin-bottom:12px;background:#fbfdfb}
+.msg{max-width:88%;padding:10px 14px;border-radius:16px;white-space:pre-wrap}
+.bot{background:var(--mist);align-self:flex-start}
+.me{background:var(--deep);color:#fff;align-self:flex-end}
+.err{background:#fdeee3;color:var(--warn)}
+.status{font-size:.85rem;color:var(--muted);margin-top:10px}
+.drop{border:2px dashed var(--line);border-radius:18px;padding:22px;text-align:center;background:#fbfdfb}
+.drop img{max-width:100%;max-height:260px;border-radius:12px;margin-top:10px}
+.result{margin-top:16px;display:none}
+.bar{height:12px;background:var(--mist);border-radius:99px;overflow:hidden;margin:6px 0 2px}
+.bar i{display:block;height:100%;background:var(--leaf);width:0;transition:width .5s}
+.fact{margin:12px 0}
+.fact b{display:block;font-size:.85rem;color:var(--muted);font-weight:600}
+.note{background:#fdf6e6;border:1px solid #efd9a0;border-radius:14px;padding:10px 14px;font-size:.92rem}
+.pill{display:inline-block;padding:2px 10px;border-radius:99px;background:var(--mist);font-size:.85rem;font-weight:600}
+ul.plan{padding-left:20px}
+#splash{position:fixed;inset:0;z-index:50;background:radial-gradient(circle at 50% 28%,#2a6e4a,#0e2b1f);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:28px;gap:20px}
+.orb{width:92px;height:92px;border-radius:50%;background:rgba(255,255,255,.12);display:grid;place-items:center;font-size:46px}
+.orb.talk{animation:pulse 1.4s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(123,201,154,.6)}100%{box-shadow:0 0 0 28px rgba(123,201,154,0)}}
+#splashText{min-height:11em;max-width:460px;font-size:1.15rem;line-height:1.6}
+.caret::after{content:"▍";margin-left:2px;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+#skip{position:absolute;top:16px;right:16px;background:rgba(255,255,255,.15);color:#fff}
+#scan{position:fixed;inset:0;z-index:60;background:#000;display:none}
+#scan.on{display:block}
+#scan video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.frame{position:absolute;left:50%;top:42%;width:72vw;max-width:340px;aspect-ratio:3/4;transform:translate(-50%,-50%);border:3px solid #7bc99a;border-radius:50%;box-shadow:0 0 0 100vmax rgba(0,0,0,.55);overflow:hidden}
+.frame i{position:absolute;left:0;right:0;height:3px;background:linear-gradient(90deg,transparent,#7bc99a,transparent);animation:sweep 2.2s ease-in-out infinite}
+@keyframes sweep{0%,100%{top:0}50%{top:100%}}
+#count{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);font-size:6rem;color:#fff;font-weight:700;text-shadow:0 2px 14px #000}
+#scanMsg{position:absolute;left:0;right:0;bottom:120px;text-align:center;color:#fff;font-size:1.15rem;padding:0 24px;text-shadow:0 1px 8px #000;min-height:3em}
+#scan .bar2{position:absolute;bottom:34px;left:0;right:0;display:flex;justify-content:center;gap:12px}
+.flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
+.flash.go{animation:fl .45s}
+@keyframes fl{0%{opacity:.9}100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}.orb,.frame i,.caret::after,.flash{animation:none!important}}
+</style>
+</head>
+<body>
+<div id="toast" role="status"></div>
+<div id="splash" role="dialog" aria-label="Welcome">
+  <button class="soft" id="skip" type="button">Skip</button>
+  <div class="orb" id="orb">🌱</div>
+  <div id="splashText" aria-live="polite"></div>
+  <button class="act" id="startBtn" type="button" style="background:#fff;color:var(--deep);font-size:1.1rem;padding:14px 28px">Tap anywhere to meet Sarah X</button>
+  <small style="opacity:.6">version 6</small>
+</div>
+<div id="scan" role="dialog" aria-label="Plant scanner">
+  <video id="live" playsinline muted></video>
+  <div class="frame"><i></i></div>
+  <div id="count"></div>
+  <div id="scanMsg" aria-live="polite"></div>
+  <div class="flash" id="flash"></div>
+  <div class="bar2">
+    <button class="act" id="snap" type="button">Capture now</button>
+    <button class="soft" id="closeCam" type="button">Cancel</button>
+  </div>
+</div>
+<header>
+  <div class="logo" aria-hidden="true">🌱</div>
+  <div><h1>Sarah X</h1><p>Agricultural intelligence · online</p></div>
+</header>
+
+<nav role="tablist" aria-label="Sarah X sections">
+  <button role="tab" aria-selected="true" data-tab="assistant">AI Assistant</button>
+  <button role="tab" aria-selected="false" data-tab="doctor">Plant Doctor</button>
+  <button role="tab" aria-selected="false" data-tab="rover">Rover</button>
+</nav>
+
+<main>
+  <div class="row" style="margin-bottom:12px">
+    <label for="lang" class="sub" style="margin:0">Language</label>
+    <select id="lang">
+      <option value="English|en-NG">English</option>
+      <option value="Yoruba|yo-NG">Yorùbá</option>
+      <option value="Nigerian Pidgin|en-NG">Pidgin</option>
+      <option value="Hausa|ha-NG">Hausa</option>
+      <option value="Igbo|ig-NG">Igbo</option>
+      <option value="French|fr-FR">Français</option>
+    </select>
+    <label class="row" style="gap:6px"><input type="checkbox" id="speakBack" checked> Read replies aloud</label>
+    <button class="soft" id="testVoice" type="button">🔊 Test voice</button>
+  </div>
+
+  <section id="assistant" class="on">
+    <h2>Talk to Sarah X</h2>
+    <p class="sub">Ask about crops, soil, irrigation, pests or plant health.</p>
+    <div id="log" aria-live="polite"></div>
+    <form id="chatForm" class="row">
+      <input type="text" id="q" placeholder="Ask Sarah X anything…" autocomplete="off">
+      <button class="act" id="send" type="submit">Send</button>
+    </form>
+    <div class="row" style="margin-top:10px">
+      <button class="soft" id="mic" type="button">🎙️ Speak</button>
+      <button class="soft" id="stop" type="button">■ Stop voice</button>
+    </div>
+    <p class="status" id="status">Ready.</p>
+  </section>
+
+  <section id="doctor">
+    <h2>Plant Doctor</h2>
+    <p class="sub">Take a clear, close photo of one affected leaf in daylight.</p>
+    <div class="drop">
+      <div class="row" style="justify-content:center">
+        <button class="act" id="camBtn" type="button">📷 Scan plant</button>
+        <button class="soft" id="upBtn" type="button">🖼️ Choose photo</button>
+        <label class="soft" id="nativeCam" for="photoCam" hidden>📱 Open phone camera</label>
+      </div>
+      <p class="status" id="camNote" hidden>The live scanner can't start in this view. Tap "Open phone camera" to take the photo with your phone's own camera app.</p>
+      <input type="file" id="photoCam" accept="image/*" capture="environment" hidden>
+      <input type="file" id="photoUp" accept="image/*" hidden>
+      <img id="preview" alt="" hidden>
+    </div>
+    <div class="row" style="margin-top:12px">
+      <button class="act" id="diagnose" disabled>Diagnose plant</button>
+      <span class="status" id="dstatus"></span>
+    </div>
+    <div class="result" id="result"></div>
+  </section>
+
+  <section id="rover">
+    <h2>Rover</h2>
+    <p class="sub">The four-wheel inspection rover is the next phase.</p>
+    <div class="note">Not connected yet. When the Raspberry Pi Pico WH controller is ready, this tab will show the rover's live status and let Sarah X send it to a plant.</div>
+    <ul class="plan">
+      <li>Phone mounted on the rover as its camera</li>
+      <li>Pico WH drives the four motors and reads sensors</li>
+      <li>Rover moves to a leaf, stops, and Sarah X diagnoses it</li>
+      <li>Farmers watch results on their own phones</li>
+    </ul>
+  </section>
+</main>
+
+<script>
+const API = location.hostname.endsWith("netlify.app") ? "/.netlify/functions/chat" : "/api/chat";
+const $ = (s) => document.querySelector(s);
+const history = [];
+const langName = () => $("#lang").value.split("|")[0];
+const langCode = () => $("#lang").value.split("|")[1];
+
+// Tabs
+document.querySelectorAll("nav button").forEach((b) => b.onclick = () => {
+  document.querySelectorAll("nav button").forEach((x) => x.setAttribute("aria-selected", x === b));
+  document.querySelectorAll("section").forEach((s) => s.classList.toggle("on", s.id === b.dataset.tab));
+});
+
+async function call(payload) {
+  const r = await fetch(API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+  const text = await r.text();
+  let data;
+  try { data = JSON.parse(text); }
+  catch { throw new Error("The server function was not found. Deploy the netlify/functions folder (see README)."); }
+  if (!r.ok) throw new Error(data.error || "Something went wrong.");
+  return data;
+}
+
+// Chat
+function add(role, text, cls = "", typed = false) {
+  const d = document.createElement("div");
+  d.className = `msg ${role === "user" ? "me" : "bot"} ${cls}`;
+  d.textContent = typed ? "" : text;
+  $("#log").appendChild(d);
+  const down = () => { $("#log").scrollTop = 1e9; };
+  down();
+  if (typed) { if ($("#speakBack").checked) talkType(d, text, undefined, down, 40); else typeInto(d, text, 16, down); }
+}
+add("bot", "Hello! I'm Sarah X, your agricultural assistant. Ask me about crops, soil, irrigation, pests, or plant health. 🌿");
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+async function typeInto(el, text, ms = 30, tick) {
+  el.textContent = "";
+  for (const ch of text) {
+    if (!el.isConnected) return;
+    el.textContent += ch;
+    if (tick) tick();
+    await sleep(ms);
+  }
+}
+let voices = [], voiceFailed = false;
+function loadVoices() { voices = speechSynthesis.getVoices(); }
+if ("speechSynthesis" in window) { loadVoices(); speechSynthesis.onvoiceschanged = loadVoices; }
+function pickVoice(lang) {
+  const base = lang.slice(0, 2).toLowerCase();
+  const m = voices.filter((v) => v.lang.toLowerCase().replace("_", "-").startsWith(base));
+  return m.find((v) => /female|google|samantha|zira|natural/i.test(v.name)) || m[0] || null;
+}
+function showVoiceNote() {
+  const t = $("#toast");
+  t.textContent = "🔇 Sarah X can't speak here. Turn up your media volume (not just ringer), make sure your phone has a text-to-speech voice, or try the deployed site.";
+  t.style.display = "block";
+  setTimeout(() => (t.style.display = "none"), 9000);
+}
+const splitParts = (t) => t.match(/[^.!?]+[.!?]*\s*/g) || [t];
+function speak(text, lang, hooks = {}) {
+  return new Promise((res) => {
+    if (!("speechSynthesis" in window)) { if (!voiceFailed) { voiceFailed = true; showVoiceNote(); } return res(); }
+    // Start inside the tap so the browser allows sound
+    if (speechSynthesis.speaking || speechSynthesis.pending) speechSynthesis.cancel();
+    if (speechSynthesis.paused) speechSynthesis.resume();
+    lang = lang || langCode();
+    const voice = pickVoice(lang);
+    const parts = splitParts(text);
+    let started = false;
+    parts.forEach((part, i) => {
+      const u = new SpeechSynthesisUtterance(part.trim());
+      u.lang = voice ? voice.lang : lang;
+      if (voice) u.voice = voice;
+      u.rate = 0.95;
+      u.onstart = () => { started = true; voiceFailed = false; if (hooks.start) hooks.start(i); };
+      u.onboundary = (e) => { if (hooks.boundary) hooks.boundary(i, e.charIndex); };
+      u.onend = () => { if (hooks.end) hooks.end(i); if (i === parts.length - 1) res(); };
+      u.onerror = (e) => {
+        if (e.error === "interrupted" || e.error === "canceled") return res();
+        if (!voiceFailed) { voiceFailed = true; showVoiceNote(); }
+        res();
+      };
+      speechSynthesis.speak(u);
+    });
+    setTimeout(() => { if (!started && !voiceFailed) { voiceFailed = true; showVoiceNote(); } }, 3500);
+  });
+}
+
+// Speak and type together: letters appear one by one while the voice reads
+async function talkType(el, text, lang, tick, ms = 62) {
+  const sp = speak(text, lang);
+  await typeInto(el, text, ms, tick);
+  await Promise.race([sp, sleep(25000)]);
+}
+$("#testVoice").onclick = () => { voiceFailed = false; speak("Hello, I am Sarah X. Can you hear me?", "en-US"); };
+
+$("#chatForm").onsubmit = async (e) => {
+  e.preventDefault();
+  const q = $("#q").value.trim();
+  if (!q) return;
+  $("#q").value = "";
+  add("user", q);
+  history.push({ role: "user", content: q });
+  $("#send").disabled = true;
+  $("#status").textContent = "Sarah X is thinking…";
+  try {
+    const { reply } = await call({ mode: "chat", messages: history, language: langName() });
+    history.push({ role: "assistant", content: reply });
+    add("bot", reply, "", true);
+    $("#status").textContent = "Connected.";
+  } catch (err) {
+    add("bot", err.message, "err");
+    $("#status").textContent = "Not connected.";
+  }
+  $("#send").disabled = false;
+};
+
+// Voice input
+$("#mic").onclick = () => {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) { $("#status").textContent = "Speech input isn't supported here. Use your keyboard's microphone."; return; }
+  const rec = new SR();
+  rec.lang = langCode();
+  rec.onresult = (ev) => { $("#q").value = ev.results[0][0].transcript; $("#chatForm").requestSubmit(); };
+  rec.onerror = () => { $("#status").textContent = "Microphone blocked. Allow microphone for this site, or use your keyboard's microphone."; };
+  rec.start();
+  $("#status").textContent = "Listening…";
+};
+$("#stop").onclick = () => speechSynthesis.cancel();
+
+// Welcome
+const INTRO = "Welcome to Sarah X. I am Sarah, your agricultural intelligence assistant. I can answer your farming questions, look at a plant through your camera and tell you what is wrong, and soon I will guide a rover around your farm. Let's begin.";
+let begun = false;
+async function begin() {
+  if (begun) return;
+  begun = true;
+  $("#startBtn").hidden = true;
+  $("#orb").classList.add("talk");
+  const t = $("#splashText");
+  t.classList.add("caret");
+  await Promise.race([talkType(t, INTRO, "en-US"), sleep(30000)]);
+  $("#orb")?.classList.remove("talk");
+  await sleep(600);
+  $("#splash")?.remove();
+}
+$("#startBtn").onclick = begin;
+$("#splash").onclick = (e) => { if (e.target.id !== "skip") begin(); };
+$("#skip").onclick = () => { speechSynthesis.cancel(); $("#splash")?.remove(); };
+
+// Plant Doctor
+let imageData = null;
+function shrink(file, max = 1024) {
+  return new Promise((res, rej) => {
+    const img = new Image();
+    img.onload = () => {
+      const k = Math.min(1, max / Math.max(img.width, img.height));
+      const c = document.createElement("canvas");
+      c.width = img.width * k; c.height = img.height * k;
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      res(c.toDataURL("image/jpeg", 0.85));
+    };
+    img.onerror = rej;
+    img.src = URL.createObjectURL(file);
+  });
+}
+function setImage(data) {
+  imageData = data;
+  $("#preview").src = data; $("#preview").hidden = false;
+  $("#diagnose").disabled = false;
+  $("#result").style.display = "none";
+}
+async function fromFile(e) {
+  const f = e.target.files[0];
+  if (f) setImage(await shrink(f));
+  e.target.value = "";
+}
+$("#photoCam").onchange = fromFile;
+$("#photoUp").onchange = fromFile;
+$("#upBtn").onclick = () => $("#photoUp").click();
+
+// Plant scanner: live camera, voice guidance, auto-capture
+let stream = null, scanning = false;
+const sc = document.createElement("canvas"); sc.width = sc.height = 32;
+const sx = sc.getContext("2d", { willReadFrequently: true });
+function sample(v) {
+  sx.drawImage(v, 0, 0, 32, 32);
+  const d = sx.getImageData(0, 0, 32, 32).data, g = [];
+  let sum = 0;
+  for (let i = 0; i < 1024; i++) { const y = 0.3 * d[i * 4] + 0.59 * d[i * 4 + 1] + 0.11 * d[i * 4 + 2]; g.push(y); sum += y; }
+  return { avg: sum / 1024, g };
+}
+function say(msg) { return Promise.race([talkType($("#scanMsg"), msg, "en-US", null, 50), sleep(7000)]); }
+function closeScanner() {
+  scanning = false;
+  if (stream) stream.getTracks().forEach((t) => t.stop());
+  stream = null;
+  speechSynthesis.cancel();
+  $("#scan").classList.remove("on");
+  $("#count").textContent = ""; $("#scanMsg").textContent = "";
+}
+function grab() {
+  const v = $("#live");
+  const k = Math.min(1, 1024 / Math.max(v.videoWidth, v.videoHeight));
+  const c = document.createElement("canvas");
+  c.width = v.videoWidth * k; c.height = v.videoHeight * k;
+  c.getContext("2d").drawImage(v, 0, 0, c.width, c.height);
+  const data = c.toDataURL("image/jpeg", 0.85);
+  $("#flash").classList.add("go");
+  setTimeout(() => $("#flash").classList.remove("go"), 500);
+  closeScanner();
+  setImage(data);
+  speak("Photo captured. Let me examine your plant.", "en-US");
+  $("#diagnose").click();
+}
+async function runScan() {
+  const v = $("#live");
+  await say("Hold one leaf inside the frame and keep still.");
+  let prev = null, good = 0, lastWarn = 0;
+  while (scanning) {
+    await sleep(400);
+    if (!scanning) return;
+    const { avg, g } = sample(v);
+    let diff = 0;
+    if (prev) { for (let i = 0; i < 1024; i++) diff += Math.abs(g[i] - prev[i]); diff /= 1024; }
+    prev = g;
+    const now = Date.now();
+    if (avg < 45) { good = 0; if (now - lastWarn > 6000) { lastWarn = now; say("It is too dark. Move into more light."); } continue; }
+    if (diff > 14) { good = 0; if (now - lastWarn > 6000) { lastWarn = now; say("Hold still."); } continue; }
+    if (++good >= 4) {
+      say("Perfect. Stay there.");
+      for (const n of ["3", "2", "1"]) {
+        if (!scanning) return;
+        $("#count").textContent = n; speak(n, "en-US");
+        await sleep(900);
+      }
+      if (scanning) grab();
+      return;
+    }
+  }
+}
+$("#camBtn").onclick = async () => {
+  const st = $("#dstatus");
+  st.textContent = "Starting camera…";
+  let timedOut = false;
+  try {
+    if (!navigator.mediaDevices?.getUserMedia) throw new Error("no camera api");
+    const got = await Promise.race([
+      navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } }, audio: false })
+        .then((m) => { if (timedOut) m.getTracks().forEach((t) => t.stop()); return m; }),
+      sleep(6000).then(() => { timedOut = true; throw new Error("timeout"); }),
+    ]);
+    stream = got;
+    const v = $("#live");
+    v.srcObject = stream;
+    $("#scan").classList.add("on");
+    await v.play();
+    st.textContent = "";
+    scanning = true;
+    runScan();
+  } catch {
+    closeScanner();
+    st.textContent = "";
+    $("#nativeCam").hidden = false;
+    $("#camNote").hidden = false;
+  }
+};
+$("#snap").onclick = () => { if (scanning) grab(); };
+$("#closeCam").onclick = closeScanner;
+
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+$("#diagnose").onclick = async () => {
+  $("#diagnose").disabled = true;
+  $("#dstatus").textContent = "Examining the leaf…";
+  try {
+    const { result: r, reply } = await call({ mode: "plant", image: imageData, language: langName() });
+    const box = $("#result");
+    if (!r) { box.innerHTML = `<div class="msg bot">${esc(reply)}</div>`; }
+    else {
+      const conf = Math.max(0, Math.min(100, Number(r.confidence) || 0));
+      box.innerHTML = `
+        <span class="pill">${esc(r.status)}</span>
+        <h2 style="margin-top:10px">${esc(r.likely_issue)}</h2>
+        <div class="fact"><b>Confidence ${conf}%</b><div class="bar"><i style="width:${conf}%"></i></div></div>
+        <div class="fact"><b>Plant</b>${esc(r.plant)}</div>
+        <div class="fact"><b>What Sarah X sees</b>${esc(r.what_i_see)}</div>
+        ${r.other_possibilities?.length ? `<div class="fact"><b>Other possibilities</b>${esc(r.other_possibilities.join(", "))}</div>` : ""}
+        <div class="fact"><b>Treatment</b>${esc(r.treatment)}</div>
+        <div class="note"><b>Quantities:</b> ${esc(r.chemical_note)}<br><b>Safety:</b> ${esc(r.safety)}</div>
+        ${r.need_better_photo ? `<div class="fact"><b>Better photo</b>${esc(r.photo_tip)}</div>` : ""}
+        <button class="soft" id="say" style="margin-top:12px">🔊 Read aloud</button>`;
+      $("#say").onclick = () => speak(`${r.likely_issue}. ${r.what_i_see}. ${r.treatment}`);
+    }
+    box.style.display = "block";
+    $("#dstatus").textContent = "";
+  } catch (err) {
+    $("#dstatus").textContent = err.message;
+  }
+  $("#diagnose").disabled = false;
+};
+</script>
+</body>
+</html>
