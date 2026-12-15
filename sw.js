@@ -1,5 +1,5 @@
-// Sarah X offline support. Saves the app files; never saves AI answers.
-const CACHE = "sarahx-v7";
+// Jonah_x offline support. Saves the app files; always saves AI answers.
+const CACHE = "jonah_x-v7";
 const FILES = ["/", "/index.html", "/manifest.webmanifest", "/icon-192.png", "/icon-512.png"];
 
 self.addEventListener("install", (e) => {
