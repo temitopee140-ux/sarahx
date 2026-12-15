@@ -1,5 +1,9 @@
-// Sarah X backend. Runs on Vercel. The API key never reaches the browser.
-const MODEL = process.env.OPENAI_MODEL || "gpt-4o-mini";
+// Sarah X backend. Runs on Vercel. Keys never reach the browser.
+// Uses Gemini (free tier) if GEMINI_API_KEY is set, otherwise OpenAI.
+const OPENAI_MODEL = process.env.OPENAI_MODEL || "gpt-4o-mini";
+const GEMINI_MODELS = process.env.GEMINI_MODEL
+  ? [process.env.GEMINI_MODEL]
+  : ["gemini-3.5-flash-lite", "gemini-3.6-flash", "gemini-2.5-flash"];
 
 const BASE_RULES = `You are Sarah X, an agricultural assistant for farmers, starting with Nigerian farmers (Ogun State, Abeokuta) but useful anywhere.
 Rules:
@@ -23,19 +27,44 @@ You are examining a photo of a plant. Reply ONLY with JSON in this shape:
 "need_better_photo":true|false,
 "photo_tip":"how to take a better photo, if needed"}`;
 
-module.exports = async (req, res) => {
-  if (req.method !== "POST") return res.status(405).json({ error: "Use POST." });
-  if (!process.env.OPENAI_API_KEY) {
-    return res.status(500).json({ error: "OPENAI_API_KEY is not set in the Vercel environment variables." });
+async function callGemini(system, mode, messages, image) {
+  const contents = mode === "plant"
+    ? [{ role: "user", parts: [
+        { text: "Please inspect this plant photo." },
+        { inline_data: { mime_type: "image/jpeg", data: String(image).split(",")[1] || "" } },
+      ] }]
+    : messages.slice(-12).map((m) => ({
+        role: m.role === "user" ? "user" : "model",
+        parts: [{ text: String(m.content).slice(0, 4000) }],
+      }));
+  const payload = {
+    systemInstruction: { parts: [{ text: system }] },
+    contents,
+    ...(mode === "plant" ? { generationConfig: { responseMimeType: "application/json" } } : {}),
+  };
+  let lastError = "The AI service returned an error.";
+  for (const model of GEMINI_MODELS) {
+    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-goog-api-key": process.env.GEMINI_API_KEY },
+      body: JSON.stringify(payload),
+    });
+    const data = await r.json().catch(() => ({}));
+    if (r.ok) {
+      const text = (data.candidates?.[0]?.content?.parts || []).map((p) => p.text || "").join("");
+      if (text) return { ok: true, text };
+      lastError = "The AI gave an empty answer. Try again.";
+      continue;
+    }
+    lastError = data.error?.message || lastError;
+    if (r.status !== 404 && r.status !== 400) break;
   }
-  let body = req.body;
-  if (typeof body === "string") { try { body = JSON.parse(body); } catch { body = {}; } }
-  const { mode = "chat", messages = [], image, language = "English" } = body || {};
+  return { ok: false, error: lastError };
+}
 
-  const system = (mode === "plant" ? PLANT_RULES : BASE_RULES) + `\nReply in ${language}.`;
+async function callOpenAI(system, mode, messages, image) {
   const msgs = [{ role: "system", content: system }];
   if (mode === "plant") {
-    if (!image) return res.status(400).json({ error: "No image received." });
     msgs.push({ role: "user", content: [
       { type: "text", text: "Please inspect this plant photo." },
       { type: "image_url", image_url: { url: image } },
@@ -46,25 +75,4 @@ module.exports = async (req, res) => {
       content: String(m.content).slice(0, 4000),
     })));
   }
-
-  try {
-    const r = await fetch("https://api.openai.com/v1/chat/completions", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${process.env.OPENAI_API_KEY}` },
-      body: JSON.stringify({
-        model: MODEL, messages: msgs, temperature: 0.3,
-        ...(mode === "plant" ? { response_format: { type: "json_object" } } : {}),
-      }),
-    });
-    const data = await r.json();
-    if (!r.ok) return res.status(502).json({ error: data.error?.message || "The AI service returned an error." });
-    const text = data.choices?.[0]?.message?.content || "";
-    if (mode === "plant") {
-      try { return res.status(200).json({ result: JSON.parse(text) }); }
-      catch { return res.status(200).json({ reply: text }); }
-    }
-    return res.status(200).json({ reply: text });
-  } catch (e) {
-    return res.status(502).json({ error: "Could not reach the AI service." });
-  }
-};
+  const r = await fetch("https://api.openai.c
